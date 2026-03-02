@@ -92,6 +92,8 @@ export const OtpInput = forwardRef<HTMLInputElement, OtpInputProps>(
               className
             )}
             autoComplete="one-time-code"
+            name={`otp-${index}`}
+            id={`otp-${index}`}
           />
         ))}
       </div>
