@@ -1,0 +1,270 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user account in the authentication system, containing profile information and account status.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "The unique email address of the user.",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the user."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Indicates whether the user's email address has been verified."
+        },
+        "locked": {
+          "type": "boolean",
+          "description": "Indicates whether the user account is temporarily locked due to excessive failed login attempts."
+        },
+        "failedAttempts": {
+          "type": "number",
+          "description": "The count of consecutive failed login attempts for this user."
+        },
+        "lockedUntil": {
+          "type": "string",
+          "description": "The timestamp indicating when the user account will be unlocked.",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "The timestamp when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "firstName",
+        "lastName",
+        "verified",
+        "locked",
+        "failedAttempts",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OAuthAccount": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OAuthAccount",
+      "type": "object",
+      "description": "Represents an association between a User and an external OAuth provider (e.g., Google, GitHub, Apple).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the OAuthAccount entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User entity. (Relationship: User 1:N OAuthAccount)"
+        },
+        "provider": {
+          "type": "string",
+          "description": "The name of the OAuth provider (e.g., 'google', 'github', 'apple')."
+        },
+        "providerId": {
+          "type": "string",
+          "description": "The unique identifier for the user as provided by the OAuth provider."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when this OAuth account link was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "provider",
+        "providerId",
+        "createdAt"
+      ]
+    },
+    "RefreshToken": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "RefreshToken",
+      "type": "object",
+      "description": "Represents a long-lived token used to obtain new, short-lived access tokens, linked to a specific user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the RefreshToken entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User entity. (Relationship: User 1:N RefreshToken)"
+        },
+        "tokenHash": {
+          "type": "string",
+          "description": "The cryptographic hash of the refresh token, used for secure storage and comparison."
+        },
+        "expiresAt": {
+          "type": "string",
+          "description": "The timestamp indicating when this refresh token expires.",
+          "format": "date-time"
+        },
+        "revoked": {
+          "type": "boolean",
+          "description": "Indicates whether this refresh token has been revoked, preventing further use."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when this refresh token was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "tokenHash",
+        "expiresAt",
+        "revoked",
+        "createdAt"
+      ]
+    },
+    "PasswordResetToken": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PasswordResetToken",
+      "type": "object",
+      "description": "Represents a single-use token sent to a user's email for initiating a password recovery workflow.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PasswordResetToken entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User entity. (Relationship: User 1:N PasswordResetToken)"
+        },
+        "tokenHash": {
+          "type": "string",
+          "description": "The cryptographic hash of the password reset token."
+        },
+        "expiresAt": {
+          "type": "string",
+          "description": "The timestamp indicating when this password reset token expires.",
+          "format": "date-time"
+        },
+        "used": {
+          "type": "boolean",
+          "description": "Indicates whether this password reset token has already been used to reset a password."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "The timestamp when this password reset token was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "tokenHash",
+        "expiresAt",
+        "used",
+        "createdAt"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores core user profile information. Access is strictly limited to the user identified by '{userId}' matching 'request.auth.uid'. This path ensures path-based authorization independence for basic user data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, corresponding to Firebase Authentication's UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/oauthAccounts/{oauthAccountId}",
+        "definition": {
+          "entityName": "OAuthAccount",
+          "schema": {
+            "$ref": "#/backend/entities/OAuthAccount"
+          },
+          "description": "Stores details of OAuth accounts linked to a specific user. Access is strictly limited to the user identified by '{userId}' matching 'request.auth.uid'. This continues hierarchical path-based ownership, ensuring authorization independence for user-specific OAuth data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, corresponding to Firebase Authentication's UID."
+            },
+            {
+              "name": "oauthAccountId",
+              "description": "The unique identifier for the specific OAuth account link."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/refreshTokens/{refreshTokenId}",
+        "definition": {
+          "entityName": "RefreshToken",
+          "schema": {
+            "$ref": "#/backend/entities/RefreshToken"
+          },
+          "description": "Stores metadata about refresh tokens issued to a user. Access is strictly limited to the user identified by '{userId}' matching 'request.auth.uid', though actual token revocation and management are expected to be primarily server-side. This follows hierarchical path-based ownership and provides authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user, corresponding to Firebase Authentication's UID."
+            },
+            {
+              "name": "refreshTokenId",
+              "description": "The unique identifier for the refresh token."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/passwordResetTokens/{passwordResetTokenId}",
+        "definition": {
+          "entityName": "PasswordResetToken",
+          "schema": {
+            "$ref": "#/backend/entities/PasswordResetToken"
+          },
+          "description": "Stores secure, single-use tokens for password recovery. Crucially, this collection is designed for backend-only access (Admin SDK) due to its sensitive nature and involvement in unauthenticated flows. Client-side reads/writes are explicitly forbidden to prevent token enumeration or manipulation.",
+          "params": [
+            {
+              "name": "passwordResetTokenId",
+              "description": "The unique identifier for the password reset token."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed following strict security principles to ensure authorization independence, clarity of intent, and robust query capabilities. The core strategy revolves around path-based ownership and structural segregation of data based on its security posture.\n\n**Authorization Independence via Denormalization:**\nFor all user-specific data, the `userId` is explicitly embedded as a segment in the Firestore path (e.g., `/users/{userId}/...`). This design choice inherently denormalizes the ownership context directly into the document's location. This means that Firestore security rules can directly evaluate `request.auth.uid == userId` (where `userId` is the wildcard in the path) without requiring any `get()` calls to parent documents or external collections. This eliminates hierarchical authorization dependencies, making security rules atomic, simpler to write, easier to debug, and more performant. For example, an `OAuthAccount` document located at `/users/{userId}/oauthAccounts/{oauthAccountId}` can have rules that directly verify `request.auth.uid == userId` for read/write access.\n\n**QAPs (Rules are not Filters):**\n1.  **User-Owned Collections (`/users/{userId}`, `/users/{userId}/oauthAccounts`, `/users/{userId}/refreshTokens`):** The hierarchical path structure ensures that all `list` operations are inherently secure and efficient. When a client performs a `list` query on a subcollection like `/users/{request.auth.uid}/oauthAccounts`, the security rules are applied to the *entire path*. This means the query naturally only retrieves documents belonging to the authenticated user (`request.auth.uid`), without needing complex `where` clauses in the rules to act as filters. The collection's security posture is homogeneous (owner-only access), fulfilling the structural segregation mandate and ensuring QAPs are met. Any `list` operation will only return data that the requesting user is explicitly authorized to access based on their `uid` matching the path's `userId` segment.\n2.  **Backend-Managed Collections (`/passwordResetTokens`):** This collection is explicitly segregated due to its unique security requirements (unauthenticated access context, sensitive data). Client-side read/write access is explicitly forbidden (`allow read, write: if false;`) in the rules. This design ensures that no `list` query from a client can ever expose sensitive tokens, thereby enforcing QAPs by completely preventing client-side data enumeration or filtering. All interactions with this collection are mediated by secure backend services (e.g., Cloud Functions using the Admin SDK).\n\nThis structure ensures that the system is secure by default, scalable, and easy to maintain by aligning data organization with access patterns."
+  }
+}

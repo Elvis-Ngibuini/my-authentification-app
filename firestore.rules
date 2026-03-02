@@ -1,0 +1,167 @@
+/**
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model where all user-specific
+ * data is segregated into a private data tree. Access is controlled by matching
+ * the authenticated user's ID (`request.auth.uid`) with the user ID found in the
+ * document path (`/users/{userId}`). This path-based security approach is highly
+ * performant and easy to reason about.
+ *
+ * Data Structure:
+ * The data is organized hierarchically. Core user data and related subcollections
+ * (like OAuth accounts and refresh tokens) are nested under `/users/{userId}`.
+ * Sensitive data intended only for backend access, such as password reset tokens,
+ * is stored in a separate, locked-down top-level collection to prevent any
+ * client-side access.
+ *
+ * Key Security Decisions:
+ * - Strict Ownership: Users can only read or write data within their own
+ *   `/users/{userId}` path. They cannot access, list, or even know about the
+ *   existence of other users' data.
+ * - Backend-Only Collections: The `/passwordResetTokens` collection is completely
+ *   inaccessible to clients. This forces sensitive operations to be handled by a
+ *   trusted backend environment (e.g., Cloud Functions), preventing token
+ *   enumeration or misuse.
+ * - Default Deny: All paths and operations are denied by default, with access
+ *   explicitly granted on a case-by-case basis.
+ *
+ * Denormalization for Authorization:
+ * Authorization is based on the document's path (`/users/{userId}`). This embeds the
+ * ownership context directly into the resource's location, eliminating the need for
+ * slow, costly `get()` calls to other documents to verify permissions.
+ *
+ * Structural Segregation:
+ * User-owned data (`/users/{userId}`) and backend-only data (`/passwordResetTokens`)
+ * are stored in separate collections. This is a critical security pattern that
+ * applies a completely different (and much stricter) security policy to the sensitive
+ * data, making it impossible for client-side list queries to leak information.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the provided userId.
+     * This is the primary function for enforcing the ownership model.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * Checks for ownership on an existing document. Used for safe updates/deletes.
+     * Denies requests that target non-existent documents.
+     */
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+
+    /**
+     * Validates that a new User document contains an `id` field that
+     * matches the document's path ID (`userId`). This enforces relational integrity.
+     */
+    function isCreatingValidUserDocument(userId) {
+      return request.resource.data.id == userId;
+    }
+
+    /**
+     * Ensures the `id` field of a User document is immutable on update.
+     */
+    function isUserDocumentIdImmutable() {
+      return request.resource.data.id == resource.data.id;
+    }
+
+    /**
+     * Validates that a new subcollection document (e.g., OAuthAccount) contains
+     * a `userId` field that correctly points back to its parent user path.
+     */
+    function isCreatingValidSubcollectionDocument(userId) {
+      return request.resource.data.userId == userId;
+    }
+
+    /**
+     * Ensures the `userId` field within a user subcollection document is immutable.
+     */
+    function isSubcollectionDocumentUserIdImmutable() {
+      return request.resource.data.userId == resource.data.userId;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    /**
+     * @description Manages a user's own profile document.
+     * @path /users/{userId}
+     * @allow (create) A new user creating their own user document after signing up.
+     *   auth.uid: "user_abc", path: /users/user_abc
+     * @deny (get) An authenticated user trying to read another user's profile.
+     *   auth.uid: "user_abc", path: /users/user_xyz
+     * @principle Restricts access to a user's own data tree and allows self-creation.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isCreatingValidUserDocument(userId);
+      allow update: if isExistingOwner(userId) && isUserDocumentIdImmutable();
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages OAuth accounts linked to a user's profile.
+     * @path /users/{userId}/oauthAccounts/{oauthAccountId}
+     * @allow (get) A user reading their own linked OAuth accounts.
+     *   auth.uid: "user_abc", path: /users/user_abc/oauthAccounts/google_acct
+     * @deny (create) A user trying to add a linked account to another user's profile.
+     *   auth.uid: "user_abc", path: /users/user_xyz/oauthAccounts/github_acct
+     * @principle Enforces path-based ownership for all CRUD operations on a user's private subcollection.
+     */
+    match /users/{userId}/oauthAccounts/{oauthAccountId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isCreatingValidSubcollectionDocument(userId);
+      allow update: if isExistingOwner(userId) && isSubcollectionDocumentUserIdImmutable();
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Manages refresh tokens for a user's sessions.
+     * @path /users/{userId}/refreshTokens/{refreshTokenId}
+     * @allow (list) A user listing their own active session refresh tokens.
+     *   auth.uid: "user_abc", path: /users/user_abc/refreshTokens
+     * @deny (delete) A user trying to delete another user's refresh token (e.g., to force log them out).
+     *   auth.uid: "user_abc", path: /users/user_xyz/refreshTokens/token_123
+     * @principle Enforces path-based ownership for all CRUD operations on a user's private subcollection.
+     */
+    match /users/{userId}/refreshTokens/{refreshTokenId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isCreatingValidSubcollectionDocument(userId);
+      allow update: if isExistingOwner(userId) && isSubcollectionDocumentUserIdImmutable();
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Stores sensitive, single-use password reset tokens. This collection is for backend use only.
+     * @path /passwordResetTokens/{passwordResetTokenId}
+     * @allow (none) No client-side operations are permitted. All requests will be rejected.
+     * @deny (get) A user attempting to read a password reset token directly.
+     *   auth.uid: "user_abc", path: /passwordResetTokens/some_token
+     * @principle Implements a "backend-only" security pattern by explicitly denying all client read/write access.
+     */
+    match /passwordResetTokens/{passwordResetTokenId} {
+      allow get: if false;
+      allow list: if false;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
