@@ -164,6 +164,7 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
                     type="email"
                     placeholder="name@example.com"
                     autoComplete="email"
+                    name={field.name}
                     {...field}
                   />
                 </FormControl>
@@ -183,6 +184,7 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
                       type={showPassword ? "text" : "password"}
                       placeholder="••••••••"
                       autoComplete="current-password"
+                      name={field.name}
                       {...field}
                     />
                   </FormControl>

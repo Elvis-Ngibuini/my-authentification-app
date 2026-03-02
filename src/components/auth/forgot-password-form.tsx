@@ -72,6 +72,7 @@ export function ForgotPasswordForm({ onBack, email }: ForgotPasswordFormProps) {
                     type="email"
                     placeholder="name@example.com"
                     autoComplete="email"
+                    name={field.name}
                     {...field}
                   />
                 </FormControl>

@@ -106,7 +106,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
               <FormItem>
                 <FormLabel>First Name</FormLabel>
                 <FormControl>
-                  <Input placeholder="John" autoComplete="given-name" {...field} />
+                  <Input placeholder="John" autoComplete="given-name" name={field.name} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -119,7 +119,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
               <FormItem>
                 <FormLabel>Last Name</FormLabel>
                 <FormControl>
-                  <Input placeholder="Doe" autoComplete="family-name" {...field} />
+                  <Input placeholder="Doe" autoComplete="family-name" name={field.name} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -133,7 +133,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
             <FormItem>
               <FormLabel>Email Address</FormLabel>
               <FormControl>
-                <Input type="email" placeholder="name@example.com" autoComplete="email" {...field} />
+                <Input type="email" placeholder="name@example.com" autoComplete="email" name={field.name} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -151,6 +151,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     autoComplete="new-password"
+                    name={field.name}
                     {...field}
                   />
                 </FormControl>
@@ -181,6 +182,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder="••••••••"
                     autoComplete="new-password"
+                    name={field.name}
                     {...field}
                   />
                 </FormControl>
