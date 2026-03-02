@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
 import Link from 'next/link';
 import { createUserWithEmailAndPassword, sendEmailVerification, User as FirebaseUser } from "firebase/auth";
-import { doc, setDoc } from "firebase/firestore";
+import { doc } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -51,6 +51,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
   const password = form.watch("password");
 
   const createProfileInFirestore = (user: FirebaseUser, data: SignUpInput) => {
+    if (!firestore) return;
     const userDocRef = doc(firestore, "users", user.uid);
     const userProfile = {
       id: user.uid,
@@ -64,16 +65,17 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
       updatedAt: new Date().toISOString(),
     };
     
-    // Use the non-blocking fire-and-forget pattern
     setDocumentNonBlocking(userDocRef, userProfile, { merge: true });
   }
 
   async function onSubmit(data: SignUpInput) {
     setIsLoading(true);
     try {
+      if (!auth) {
+        throw new Error("Firebase Auth is not initialized.");
+      }
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
       
-      // Create user profile in Firestore without blocking
       createProfileInFirestore(userCredential.user, data);
 
       await sendEmailVerification(userCredential.user);
@@ -106,7 +108,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
               <FormItem>
                 <FormLabel>First Name</FormLabel>
                 <FormControl>
-                  <Input placeholder="John" autoComplete="given-name" name={field.name} {...field} />
+                  <Input placeholder="John" autoComplete="given-name" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -119,7 +121,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
               <FormItem>
                 <FormLabel>Last Name</FormLabel>
                 <FormControl>
-                  <Input placeholder="Doe" autoComplete="family-name" name={field.name} {...field} />
+                  <Input placeholder="Doe" autoComplete="family-name" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -133,7 +135,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
             <FormItem>
               <FormLabel>Email Address</FormLabel>
               <FormControl>
-                <Input type="email" placeholder="name@example.com" autoComplete="email" name={field.name} {...field} />
+                <Input type="email" placeholder="name@example.com" autoComplete="email" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -151,7 +153,6 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     autoComplete="new-password"
-                    name={field.name}
                     {...field}
                   />
                 </FormControl>
@@ -182,7 +183,6 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder="••••••••"
                     autoComplete="new-password"
-                    name={field.name}
                     {...field}
                   />
                 </FormControl>

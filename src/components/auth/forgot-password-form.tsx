@@ -40,6 +40,9 @@ export function ForgotPasswordForm({ onBack, email }: ForgotPasswordFormProps) {
   async function onSubmit(data: ForgotPasswordInput) {
     setIsLoading(true);
     try {
+       if (!auth) {
+        throw new Error("Firebase Auth is not initialized.");
+      }
       await sendPasswordResetEmail(auth, data.email);
       toast({
         title: "Reset Link Sent",
@@ -72,7 +75,6 @@ export function ForgotPasswordForm({ onBack, email }: ForgotPasswordFormProps) {
                     type="email"
                     placeholder="name@example.com"
                     autoComplete="email"
-                    name={field.name}
                     {...field}
                   />
                 </FormControl>

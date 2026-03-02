@@ -20,6 +20,8 @@ export function VerifyEmailInfo({ email, onBack }: VerifyEmailInfoProps) {
   const router = useRouter();
 
   React.useEffect(() => {
+    if (!auth) return;
+
     const interval = setInterval(async () => {
       const currentUser = auth.currentUser;
       if (currentUser) {
@@ -40,7 +42,7 @@ export function VerifyEmailInfo({ email, onBack }: VerifyEmailInfoProps) {
 
   async function handleResendCode() {
     setIsResending(true);
-    const currentUser = auth.currentUser;
+    const currentUser = auth?.currentUser;
 
     if (currentUser) {
       try {

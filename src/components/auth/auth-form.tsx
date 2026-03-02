@@ -26,8 +26,7 @@ export function AuthForm() {
     setView('verify');
   };
 
-  const handleForgotRequest = (email: string) => {
-    setEmail(email);
+  const handleForgotRequest = () => {
     setView('forgot');
   };
   

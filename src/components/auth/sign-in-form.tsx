@@ -96,6 +96,9 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
     }
 
     try {
+      if (!auth) {
+        throw new Error("Firebase Auth is not initialized.");
+      }
       const result = await signInWithPopup(auth, provider);
       const additionalUserInfo = getAdditionalUserInfo(result);
 
@@ -123,6 +126,9 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
   async function onSubmit(data: SignInInput) {
     setIsLoading(true);
     try {
+      if (!auth) {
+        throw new Error("Firebase Auth is not initialized.");
+      }
       const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
       if (!userCredential.user.emailVerified) {
         toast({
@@ -164,7 +170,6 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
                     type="email"
                     placeholder="name@example.com"
                     autoComplete="email"
-                    name={field.name}
                     {...field}
                   />
                 </FormControl>
@@ -184,7 +189,6 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
                       type={showPassword ? "text" : "password"}
                       placeholder="••••••••"
                       autoComplete="current-password"
-                      name={field.name}
                       {...field}
                     />
                   </FormControl>
@@ -251,4 +255,3 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
     </div>
   );
 }
-    

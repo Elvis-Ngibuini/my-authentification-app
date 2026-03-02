@@ -38,8 +38,10 @@ export default function DashboardPage() {
     }, [user, isUserLoading, router]);
 
     const handleSignOut = async () => {
-        await signOut(auth);
-        router.push('/');
+        if (auth) {
+            await signOut(auth);
+            router.push('/');
+        }
     };
 
     if (isUserLoading || isProfileLoading || !user) {
