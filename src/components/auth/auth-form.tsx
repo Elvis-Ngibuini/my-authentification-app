@@ -21,6 +21,11 @@ export function AuthForm() {
     setView('verify');
   };
 
+  const handleVerificationNeeded = (email: string) => {
+    setEmail(email);
+    setView('verify');
+  };
+
   const handleForgotRequest = (email: string) => {
     setEmail(email);
     setView('forgot');
@@ -30,16 +35,10 @@ export function AuthForm() {
     setView('tabs');
   }
 
-  const handleOtpSuccess = () => {
-    // In a real app, you'd redirect to the dashboard
-    // For now, we'll just go back to the login screen
-    window.location.href = '/dashboard';
-  };
-
   const getHeaderContent = () => {
     switch(view) {
       case 'verify':
-        return { title: 'Check your email', description: `We've sent a 6-digit code to ${email}` };
+        return { title: 'Check your email', description: `We've sent a verification link to ${email}` };
       case 'forgot':
         return { title: 'Forgot Password', description: 'Enter your email to receive a password reset link' };
       case 'tabs':
@@ -65,7 +64,7 @@ export function AuthForm() {
               <TabsTrigger value="sign-up">Create Account</TabsTrigger>
             </TabsList>
             <TabsContent value="sign-in" className="pt-4">
-              <SignInForm onForgotPassword={handleForgotRequest} />
+              <SignInForm onForgotPassword={handleForgotRequest} onVerificationNeeded={handleVerificationNeeded} />
             </TabsContent>
             <TabsContent value="sign-up" className="pt-4">
               <SignUpForm onSignUpSuccess={handleSignUpSuccess} />
@@ -73,7 +72,7 @@ export function AuthForm() {
           </Tabs>
         )}
         {view === 'verify' && (
-          <VerifyOtpForm email={email} onBack={handleBackToLogin} onVerifySuccess={handleOtpSuccess} />
+          <VerifyOtpForm email={email} onBack={handleBackToLogin} />
         )}
         {view === 'forgot' && (
           <ForgotPasswordForm onBack={handleBackToLogin} email={email} />

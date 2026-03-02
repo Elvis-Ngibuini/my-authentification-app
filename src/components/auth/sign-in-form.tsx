@@ -28,9 +28,10 @@ import { useAuth } from "@/firebase";
 
 interface SignInFormProps {
   onForgotPassword: (email: string) => void;
+  onVerificationNeeded: (email: string) => void;
 }
 
-export function SignInForm({ onForgotPassword }: SignInFormProps) {
+export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFormProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = React.useState(false);
@@ -49,12 +50,21 @@ export function SignInForm({ onForgotPassword }: SignInFormProps) {
   async function onSubmit(data: SignInInput) {
     setIsLoading(true);
     try {
-      await signInWithEmailAndPassword(auth, data.email, data.password);
-      toast({
-        title: "Login Successful",
-        description: "Redirecting to your dashboard...",
-      });
-      router.push("/dashboard");
+      const userCredential = await signInWithEmailAndPassword(auth, data.email, data.password);
+      if (!userCredential.user.emailVerified) {
+        toast({
+            variant: "destructive",
+            title: "Email not verified",
+            description: "Please verify your email before logging in.",
+        });
+        onVerificationNeeded(data.email);
+      } else {
+        toast({
+          title: "Login Successful",
+          description: "Redirecting to your dashboard...",
+        });
+        router.push("/dashboard");
+      }
     } catch (error: any) {
       toast({
         variant: "destructive",

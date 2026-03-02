@@ -40,11 +40,6 @@ export const ForgotPasswordSchema = z.object({
   email: z.string().email("Please enter a valid email address"),
 });
 
-export const OtpSchema = z.object({
-  otp: z.string().min(6, "Your one-time password must be 6 characters."),
-});
-
 export type SignUpInput = z.infer<typeof SignUpSchema>;
 export type SignInInput = z.infer<typeof SignInSchema>;
 export type ForgotPasswordInput = z.infer<typeof ForgotPasswordSchema>;
-export type OtpInput = z.infer<typeof OtpSchema>;
