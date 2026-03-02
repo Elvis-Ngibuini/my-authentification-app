@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
 import Link from 'next/link';
-import { createUserWithEmailAndPassword, sendEmailVerification } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification, User as FirebaseUser } from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +22,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { SignUpSchema, type SignUpInput } from "@/lib/schemas";
 import { PasswordStrengthIndicator } from "./password-strength-indicator";
-import { useAuth } from "@/firebase";
+import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
 
 interface SignUpFormProps {
   onSignUpSuccess: (email: string) => void;
@@ -33,6 +34,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
   const auth = useAuth();
+  const firestore = useFirestore();
 
   const form = useForm<SignUpInput>({
     resolver: zodResolver(SignUpSchema),
@@ -48,16 +50,40 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
 
   const password = form.watch("password");
 
+  const createProfileInFirestore = (user: FirebaseUser, data: SignUpInput) => {
+    const userDocRef = doc(firestore, "users", user.uid);
+    const userProfile = {
+      id: user.uid,
+      email: data.email,
+      firstName: data.firstName,
+      lastName: data.lastName,
+      verified: user.emailVerified,
+      locked: false,
+      failedAttempts: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    
+    // Use the non-blocking fire-and-forget pattern
+    setDocumentNonBlocking(userDocRef, userProfile, { merge: true });
+  }
+
   async function onSubmit(data: SignUpInput) {
     setIsLoading(true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, data.email, data.password);
+      
+      // Create user profile in Firestore without blocking
+      createProfileInFirestore(userCredential.user, data);
+
       await sendEmailVerification(userCredential.user);
+      
       toast({
         title: "Account Created",
         description: "Please check your email to verify your account.",
       });
       onSignUpSuccess(data.email);
+
     } catch (error: any) {
       toast({
         variant: "destructive",
