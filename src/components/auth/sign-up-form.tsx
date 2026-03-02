@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
 import Link from 'next/link';
+import { createUserWithEmailAndPassword } from "firebase/auth";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { SignUpSchema, type SignUpInput } from "@/lib/schemas";
 import { PasswordStrengthIndicator } from "./password-strength-indicator";
+import { useAuth } from "@/firebase";
 
 interface SignUpFormProps {
   onSignUpSuccess: (email: string) => void;
@@ -30,6 +32,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
   const [showPassword, setShowPassword] = React.useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
+  const auth = useAuth();
 
   const form = useForm<SignUpInput>({
     resolver: zodResolver(SignUpSchema),
@@ -47,16 +50,22 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
 
   async function onSubmit(data: SignUpInput) {
     setIsLoading(true);
-    // Mock API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    toast({
-      title: "Account Created",
-      description: "Please check your email to verify your account.",
-    });
-    
-    onSignUpSuccess(data.email);
-    setIsLoading(false);
+    try {
+      await createUserWithEmailAndPassword(auth, data.email, data.password);
+      toast({
+        title: "Account Created",
+        description: "Please check your email to verify your account.",
+      });
+      onSignUpSuccess(data.email);
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Sign Up Failed",
+        description: error.message || "An unexpected error occurred.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (

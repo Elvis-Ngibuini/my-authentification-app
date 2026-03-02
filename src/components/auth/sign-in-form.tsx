@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { signInWithEmailAndPassword } from "firebase/auth";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ import { SignInSchema, type SignInInput } from "@/lib/schemas";
 import { GoogleIcon } from "../icons/google";
 import { GithubIcon } from "../icons/github";
 import { AppleIcon } from "../icons/apple";
+import { useAuth } from "@/firebase";
 
 interface SignInFormProps {
   onForgotPassword: (email: string) => void;
@@ -33,6 +35,7 @@ export function SignInForm({ onForgotPassword }: SignInFormProps) {
   const { toast } = useToast();
   const [showPassword, setShowPassword] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
+  const auth = useAuth();
 
   const form = useForm<SignInInput>({
     resolver: zodResolver(SignInSchema),
@@ -45,23 +48,22 @@ export function SignInForm({ onForgotPassword }: SignInFormProps) {
 
   async function onSubmit(data: SignInInput) {
     setIsLoading(true);
-    // Mock API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    if (data.email === "test@example.com" && data.password === "Password123!") {
+    try {
+      await signInWithEmailAndPassword(auth, data.email, data.password);
       toast({
         title: "Login Successful",
         description: "Redirecting to your dashboard...",
       });
       router.push("/dashboard");
-    } else {
+    } catch (error: any) {
       toast({
         variant: "destructive",
         title: "Login Failed",
-        description: "Invalid email or password.",
+        description: error.message || "Invalid email or password.",
       });
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }
 
   return (

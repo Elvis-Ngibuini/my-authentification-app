@@ -4,6 +4,7 @@ import * as React from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Send } from "lucide-react";
+import { sendPasswordResetEmail } from "firebase/auth";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { ForgotPasswordSchema, type ForgotPasswordInput } from "@/lib/schemas";
+import { useAuth } from "@/firebase";
 
 interface ForgotPasswordFormProps {
   onBack: () => void;
@@ -26,6 +28,7 @@ interface ForgotPasswordFormProps {
 export function ForgotPasswordForm({ onBack, email }: ForgotPasswordFormProps) {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = React.useState(false);
+  const auth = useAuth();
 
   const form = useForm<ForgotPasswordInput>({
     resolver: zodResolver(ForgotPasswordSchema),
@@ -36,16 +39,22 @@ export function ForgotPasswordForm({ onBack, email }: ForgotPasswordFormProps) {
 
   async function onSubmit(data: ForgotPasswordInput) {
     setIsLoading(true);
-    // Mock API call
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    toast({
-      title: "Reset Link Sent",
-      description: `If an account exists for ${data.email}, a password reset link has been sent.`,
-    });
-    
-    onBack(); // Go back to login view after sending
-    setIsLoading(false);
+    try {
+      await sendPasswordResetEmail(auth, data.email);
+      toast({
+        title: "Reset Link Sent",
+        description: `If an account exists for ${data.email}, a password reset link has been sent.`,
+      });
+      onBack();
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: error.message || "An unexpected error occurred.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
