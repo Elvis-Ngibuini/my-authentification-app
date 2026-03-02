@@ -1,46 +1,67 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { sendEmailVerification } from "firebase/auth";
 
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/firebase";
 
-interface VerifyOtpFormProps {
+interface VerifyEmailFormProps {
   email: string;
   onBack: () => void;
 }
 
-export function VerifyOtpForm({ email, onBack }: VerifyOtpFormProps) {
+export function VerifyOtpForm({ email, onBack }: VerifyEmailFormProps) {
   const { toast } = useToast();
   const [isResending, setIsResending] = React.useState(false);
   const auth = useAuth();
+  const router = useRouter();
+
+  React.useEffect(() => {
+    const interval = setInterval(async () => {
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        await currentUser.reload();
+        if (currentUser.emailVerified) {
+          clearInterval(interval);
+          toast({
+            title: "Success!",
+            description: "Your email has been verified. Redirecting...",
+          });
+          router.refresh();
+        }
+      }
+    }, 3000); // Check every 3 seconds
+
+    return () => clearInterval(interval);
+  }, [auth, router, toast]);
 
   async function handleResendCode() {
     setIsResending(true);
-    const user = auth.currentUser;
+    const currentUser = auth.currentUser;
 
-    if (user) {
-        try {
-            await sendEmailVerification(user);
-            toast({
-                title: "Verification Email Sent",
-                description: `A new verification link has been sent to ${email}.`,
-            });
-        } catch (error: any) {
-            toast({
-                variant: "destructive",
-                title: "Error",
-                description: error.message || "Failed to send verification email.",
-            });
-        }
-    } else {
+    if (currentUser) {
+      try {
+        await sendEmailVerification(currentUser);
         toast({
-            variant: "destructive",
-            title: "Not Logged In",
-            description: "Could not find a user to send a verification email to. Please try logging in again.",
+          title: "Verification Email Sent",
+          description: `A new verification link has been sent to ${email}.`,
         });
+      } catch (error: any) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: error.message || "Failed to send verification email.",
+        });
+      }
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Not Logged In",
+        description: "Could not find a user session. Please try signing in again.",
+      });
     }
     setIsResending(false);
   }
@@ -48,7 +69,7 @@ export function VerifyOtpForm({ email, onBack }: VerifyOtpFormProps) {
   return (
     <div className="flex flex-col gap-6 items-center text-center">
       <p className="text-muted-foreground">
-        Please check your inbox (and spam folder) for a verification link to activate your account.
+        Please check your inbox (and spam folder) for a verification link to activate your account. This page will update automatically once you are verified.
       </p>
       
       <div className="text-sm text-muted-foreground">
