@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SignInForm } from './sign-in-form';
 import { SignUpForm } from './sign-up-form';
-import { VerifyOtpForm } from './verify-otp-form';
+import { VerifyEmailInfo } from './verify-email-info';
 import { ForgotPasswordForm } from './forgot-password-form';
 
 type AuthView = 'tabs' | 'verify' | 'forgot';
@@ -72,7 +72,7 @@ export function AuthForm() {
           </Tabs>
         )}
         {view === 'verify' && (
-          <VerifyOtpForm email={email} onBack={handleBackToLogin} />
+          <VerifyEmailInfo email={email} onBack={handleBackToLogin} />
         )}
         {view === 'forgot' && (
           <ForgotPasswordForm onBack={handleBackToLogin} email={email} />

@@ -8,12 +8,12 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/firebase";
 
-interface VerifyEmailFormProps {
+interface VerifyEmailInfoProps {
   email: string;
   onBack: () => void;
 }
 
-export function VerifyOtpForm({ email, onBack }: VerifyEmailFormProps) {
+export function VerifyEmailInfo({ email, onBack }: VerifyEmailInfoProps) {
   const { toast } = useToast();
   const [isResending, setIsResending] = React.useState(false);
   const auth = useAuth();
