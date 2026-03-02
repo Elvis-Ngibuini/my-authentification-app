@@ -187,7 +187,10 @@
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "anonymous",
+      "google.com",
+      "github.com",
+      "apple.com"
     ]
   },
   "firestore": {
@@ -268,3 +271,4 @@
     "reasoning": "The Firestore structure is designed following strict security principles to ensure authorization independence, clarity of intent, and robust query capabilities. The core strategy revolves around path-based ownership and structural segregation of data based on its security posture.\n\n**Authorization Independence via Denormalization:**\nFor all user-specific data, the `userId` is explicitly embedded as a segment in the Firestore path (e.g., `/users/{userId}/...`). This design choice inherently denormalizes the ownership context directly into the document's location. This means that Firestore security rules can directly evaluate `request.auth.uid == userId` (where `userId` is the wildcard in the path) without requiring any `get()` calls to parent documents or external collections. This eliminates hierarchical authorization dependencies, making security rules atomic, simpler to write, easier to debug, and more performant. For example, an `OAuthAccount` document located at `/users/{userId}/oauthAccounts/{oauthAccountId}` can have rules that directly verify `request.auth.uid == userId` for read/write access.\n\n**QAPs (Rules are not Filters):**\n1.  **User-Owned Collections (`/users/{userId}`, `/users/{userId}/oauthAccounts`, `/users/{userId}/refreshTokens`):** The hierarchical path structure ensures that all `list` operations are inherently secure and efficient. When a client performs a `list` query on a subcollection like `/users/{request.auth.uid}/oauthAccounts`, the security rules are applied to the *entire path*. This means the query naturally only retrieves documents belonging to the authenticated user (`request.auth.uid`), without needing complex `where` clauses in the rules to act as filters. The collection's security posture is homogeneous (owner-only access), fulfilling the structural segregation mandate and ensuring QAPs are met. Any `list` operation will only return data that the requesting user is explicitly authorized to access based on their `uid` matching the path's `userId` segment.\n2.  **Backend-Managed Collections (`/passwordResetTokens`):** This collection is explicitly segregated due to its unique security requirements (unauthenticated access context, sensitive data). Client-side read/write access is explicitly forbidden (`allow read, write: if false;`) in the rules. This design ensures that no `list` query from a client can ever expose sensitive tokens, thereby enforcing QAPs by completely preventing client-side data enumeration or filtering. All interactions with this collection are mediated by secure backend services (e.g., Cloud Functions using the Admin SDK).\n\nThis structure ensures that the system is secure by default, scalable, and easy to maintain by aligning data organization with access patterns."
   }
 }
+    

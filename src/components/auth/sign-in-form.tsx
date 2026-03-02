@@ -5,7 +5,16 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { 
+  signInWithEmailAndPassword,
+  GoogleAuthProvider,
+  GithubAuthProvider,
+  OAuthProvider,
+  signInWithPopup,
+  getAdditionalUserInfo,
+  type User
+} from "firebase/auth";
+import { doc } from "firebase/firestore";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -24,7 +33,7 @@ import { SignInSchema, type SignInInput } from "@/lib/schemas";
 import { GoogleIcon } from "../icons/google";
 import { GithubIcon } from "../icons/github";
 import { AppleIcon } from "../icons/apple";
-import { useAuth } from "@/firebase";
+import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
 
 interface SignInFormProps {
   onForgotPassword: (email: string) => void;
@@ -37,6 +46,7 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
   const [showPassword, setShowPassword] = React.useState(false);
   const [isLoading, setIsLoading] = React.useState(false);
   const auth = useAuth();
+  const firestore = useFirestore();
 
   const form = useForm<SignInInput>({
     resolver: zodResolver(SignInSchema),
@@ -46,6 +56,69 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
       rememberMe: false,
     },
   });
+
+  const createProfileForSocialUser = (user: User) => {
+    if (!firestore || !user.email) return;
+
+    const nameParts = user.displayName?.split(" ") || ["", ""];
+    const firstName = nameParts[0];
+    const lastName = nameParts.slice(1).join(" ") || firstName;
+
+    const userDocRef = doc(firestore, "users", user.uid);
+    const userProfile = {
+      id: user.uid,
+      email: user.email,
+      firstName: firstName,
+      lastName: lastName,
+      verified: user.emailVerified,
+      locked: false,
+      failedAttempts: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    setDocumentNonBlocking(userDocRef, userProfile, { merge: true });
+  }
+
+  const handleSocialSignIn = async (providerName: 'google' | 'github' | 'apple') => {
+    setIsLoading(true);
+    let provider;
+    switch (providerName) {
+      case 'google':
+        provider = new GoogleAuthProvider();
+        break;
+      case 'github':
+        provider = new GithubAuthProvider();
+        break;
+      case 'apple':
+        provider = new OAuthProvider('apple.com');
+        break;
+    }
+
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const additionalUserInfo = getAdditionalUserInfo(result);
+
+      if (additionalUserInfo?.isNewUser) {
+        createProfileForSocialUser(result.user);
+      }
+
+      toast({
+        title: "Login Successful",
+        description: "Redirecting to your dashboard...",
+      });
+      router.push("/dashboard");
+
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Login Failed",
+        description: error.message || `Could not sign in with ${providerName}.`,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }
 
   async function onSubmit(data: SignInInput) {
     setIsLoading(true);
@@ -169,10 +242,11 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <Button variant="outline" className="h-12"><GoogleIcon className="h-6 w-6" /></Button>
-        <Button variant="outline" className="h-12"><GithubIcon className="h-6 w-6" /></Button>
-        <Button variant="outline" className="h-12"><AppleIcon className="h-6 w-6" /></Button>
+        <Button variant="outline" className="h-12" onClick={() => handleSocialSignIn('google')} disabled={isLoading}><GoogleIcon className="h-6 w-6" /></Button>
+        <Button variant="outline" className="h-12" onClick={() => handleSocialSignIn('github')} disabled={isLoading}><GithubIcon className="h-6 w-6" /></Button>
+        <Button variant="outline" className="h-12" onClick={() => handleSocialSignIn('apple')} disabled={isLoading}><AppleIcon className="h-6 w-6" /></Button>
       </div>
     </div>
   );
 }
+    
