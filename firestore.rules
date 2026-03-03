@@ -114,6 +114,22 @@ service cloud.firestore {
       allow create: if isOwner(userId) && isCreatingValidUserDocument(userId);
       allow update: if isExistingOwner(userId) && isUserDocumentIdImmutable();
       allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Manages user-created notes.
+       * @path /users/{userId}/notes/{noteId}
+       * @allow (list) A user listing their own notes.
+       *  auth.uid: "user_abc", path: /users/user_abc/notes
+       * @deny (get) A user trying to read another user's note.
+       * auth.uid: "user_abc", path: /users/user_xyz/notes/note_123
+       * @principle Enforces path-based ownership for all CRUD operations on a user's private notes.
+       */
+       match /notes/{noteId} {
+         allow get, list: if isOwner(userId);
+         allow create: if isOwner(userId) && isCreatingValidSubcollectionDocument(userId);
+         allow update: if isExistingOwner(userId) && isSubcollectionDocumentUserIdImmutable();
+         allow delete: if isExistingOwner(userId);
+       }
     }
 
     /**
@@ -165,3 +181,4 @@ service cloud.firestore {
     }
   }
 }
+    
