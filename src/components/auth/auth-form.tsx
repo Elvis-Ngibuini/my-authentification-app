@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from 'react';
-import { Lock, ShieldCheck } from 'lucide-react';
+import { Lock } from 'lucide-react';
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -79,25 +79,13 @@ export function AuthForm() {
       </CardContent>
 
       <CardFooter className="flex-col gap-4 text-center text-xs text-muted-foreground">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-secondary" />
-            <span>SOC 2 Type II</span>
-          </div>
-           <div className="flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-secondary" />
-            <span>MFA Ready</span>
-          </div>
-           <div className="flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4 text-secondary" />
-            <span>GDPR Compliant</span>
-          </div>
-        </div>
         <div className="flex items-center gap-2">
           <Lock className="h-3 w-3" />
-          <span>256-bit SSL Encryption · Zero-knowledge security</span>
+          <span>End-to-end encryption</span>
         </div>
       </CardFooter>
     </Card>
   );
 }
+
+    

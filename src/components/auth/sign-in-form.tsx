@@ -9,7 +9,6 @@ import {
   signInWithEmailAndPassword,
   GoogleAuthProvider,
   GithubAuthProvider,
-  OAuthProvider,
   signInWithPopup,
   getAdditionalUserInfo,
   type User
@@ -32,7 +31,6 @@ import { useToast } from "@/hooks/use-toast";
 import { SignInSchema, type SignInInput } from "@/lib/schemas";
 import { GoogleIcon } from "../icons/google";
 import { GithubIcon } from "../icons/github";
-import { AppleIcon } from "../icons/apple";
 import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
 
 interface SignInFormProps {
@@ -80,7 +78,7 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
     setDocumentNonBlocking(userDocRef, userProfile, { merge: true });
   }
 
-  const handleSocialSignIn = async (providerName: 'google' | 'github' | 'apple') => {
+  const handleSocialSignIn = async (providerName: 'google' | 'github') => {
     setIsLoading(true);
     let provider;
     switch (providerName) {
@@ -89,9 +87,6 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
         break;
       case 'github':
         provider = new GithubAuthProvider();
-        break;
-      case 'apple':
-        provider = new OAuthProvider('apple.com');
         break;
     }
 
@@ -275,11 +270,9 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
           <GithubIcon />
           Continue with Github
         </Button>
-        <Button variant="outline" onClick={() => handleSocialSignIn('apple')} disabled={isLoading}>
-          <AppleIcon />
-          Continue with Apple
-        </Button>
       </div>
     </div>
   );
 }
+
+    

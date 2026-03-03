@@ -12,7 +12,6 @@ import {
   type User as FirebaseUser,
   GoogleAuthProvider,
   GithubAuthProvider,
-  OAuthProvider,
   signInWithPopup,
   getAdditionalUserInfo
 } from "firebase/auth";
@@ -36,7 +35,6 @@ import { useAuth, useFirestore, setDocumentNonBlocking } from "@/firebase";
 import { Separator } from "@/components/ui/separator";
 import { GoogleIcon } from "../icons/google";
 import { GithubIcon } from "../icons/github";
-import { AppleIcon } from "../icons/apple";
 
 interface SignUpFormProps {
   onSignUpSuccess: (email: string) => void;
@@ -106,7 +104,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
     setDocumentNonBlocking(userDocRef, userProfile, { merge: true });
   }
 
-  const handleSocialSignIn = async (providerName: 'google' | 'github' | 'apple') => {
+  const handleSocialSignIn = async (providerName: 'google' | 'github') => {
     setIsLoading(true);
     let provider;
     switch (providerName) {
@@ -115,9 +113,6 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
         break;
       case 'github':
         provider = new GithubAuthProvider();
-        break;
-      case 'apple':
-        provider = new OAuthProvider('apple.com');
         break;
     }
 
@@ -351,11 +346,9 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
           <GithubIcon />
           Continue with Github
         </Button>
-        <Button variant="outline" onClick={() => handleSocialSignIn('apple')} disabled={isLoading}>
-          <AppleIcon />
-          Continue with Apple
-        </Button>
       </div>
     </div>
   );
 }
+
+    

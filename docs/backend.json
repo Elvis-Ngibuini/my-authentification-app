@@ -226,8 +226,7 @@
       "password",
       "anonymous",
       "google.com",
-      "github.com",
-      "apple.com"
+      "github.com"
     ]
   },
   "firestore": {
