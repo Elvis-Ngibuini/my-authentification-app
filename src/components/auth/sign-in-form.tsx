@@ -113,10 +113,27 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
       router.push("/dashboard");
 
     } catch (error: any) {
+      let description = "An unexpected error occurred. Please try again.";
+      if (error.code) {
+        switch (error.code) {
+          case 'auth/operation-not-allowed':
+            description = `Sign-in with ${providerName} is not enabled. Please enable it in your Firebase project settings.`;
+            break;
+          case 'auth/popup-blocked-by-browser':
+            description = "Sign-in popup was blocked by the browser. Please allow popups and try again.";
+            break;
+          case 'auth/cancelled-popup-request':
+            description = "The sign-in flow was cancelled. Please try again.";
+            break;
+          default:
+            description = error.message;
+            break;
+        }
+      }
       toast({
         variant: "destructive",
         title: "Login Failed",
-        description: error.message || `Could not sign in with ${providerName}.`,
+        description: description,
       });
     } finally {
       setIsLoading(false);
@@ -249,7 +266,7 @@ export function SignInForm({ onForgotPassword, onVerificationNeeded }: SignInFor
         </span>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="grid gap-3">
         <Button variant="outline" onClick={() => handleSocialSignIn('google')} disabled={isLoading}>
           <GoogleIcon />
           Continue with Google
