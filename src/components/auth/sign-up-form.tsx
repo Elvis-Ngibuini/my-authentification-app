@@ -186,7 +186,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
   return (
     <div className="flex flex-col gap-6">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="grid grid-cols-2 gap-4">
             <FormField
               control={form.control}
@@ -195,7 +195,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                 <FormItem>
                   <FormLabel>First Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="John" autoComplete="given-name" {...field} />
+                    <Input placeholder="John" autoComplete="given-name" {...field} name="firstName" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -208,7 +208,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                 <FormItem>
                   <FormLabel>Last Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Doe" autoComplete="family-name" {...field} />
+                    <Input placeholder="Doe" autoComplete="family-name" {...field} name="lastName" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -222,7 +222,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
               <FormItem>
                 <FormLabel>Email Address</FormLabel>
                 <FormControl>
-                  <Input type="email" placeholder="name@example.com" autoComplete="email" {...field} />
+                  <Input type="email" placeholder="name@example.com" autoComplete="email" {...field} name="email" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -241,6 +241,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                       placeholder="••••••••"
                       autoComplete="new-password"
                       {...field}
+                      name="password"
                     />
                   </FormControl>
                   <Button
@@ -271,6 +272,7 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
                       placeholder="••••••••"
                       autoComplete="new-password"
                       {...field}
+                      name="confirmPassword"
                     />
                   </FormControl>
                   <Button
@@ -321,10 +323,19 @@ export function SignUpForm({ onSignUpSuccess }: SignUpFormProps) {
           or continue with
         </span>
       </div>
-      <div className="grid grid-cols-3 gap-3">
-        <Button variant="outline" className="h-12" onClick={() => handleSocialSignIn('google')} disabled={isLoading}><GoogleIcon className="h-6 w-6" /></Button>
-        <Button variant="outline" className="h-12" onClick={() => handleSocialSignIn('github')} disabled={isLoading}><GithubIcon className="h-6 w-6" /></Button>
-        <Button variant="outline" className="h-12" onClick={() => handleSocialSignIn('apple')} disabled={isLoading}><AppleIcon className="h-6 w-6" /></Button>
+      <div className="flex flex-col gap-3">
+        <Button variant="outline" onClick={() => handleSocialSignIn('google')} disabled={isLoading}>
+          <GoogleIcon />
+          Continue with Google
+        </Button>
+        <Button variant="outline" onClick={() => handleSocialSignIn('github')} disabled={isLoading}>
+          <GithubIcon />
+          Continue with Github
+        </Button>
+        <Button variant="outline" onClick={() => handleSocialSignIn('apple')} disabled={isLoading}>
+          <AppleIcon />
+          Continue with Apple
+        </Button>
       </div>
     </div>
   );
