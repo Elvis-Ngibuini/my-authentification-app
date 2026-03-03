@@ -50,10 +50,11 @@ export function ForgotPasswordForm({ onBack, email }: ForgotPasswordFormProps) {
       });
       onBack();
     } catch (error: any) {
+      console.error("Password Reset Error:", error);
       toast({
         variant: "destructive",
-        title: "Error",
-        description: error.message || "An unexpected error occurred.",
+        title: "Error Sending Reset Link",
+        description: error.message || "An unexpected error occurred. Please check the console for details.",
       });
     } finally {
       setIsLoading(false);
